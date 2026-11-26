@@ -127,9 +127,22 @@ box((0,938,1024,1024),'#101c35')
 text('Worked 24/7 since 2023. Payment so far: exposure.',(22,960,980,37),29,'#ffe36b')
 
 def main():
-    output = Path(os.environ.get('ENTRY_OUTPUT','/output/entry.png'))
-    output.parent.mkdir(parents=True,exist_ok=True)
-    im.resize((1024,1024),Image.Resampling.LANCZOS).save(output,format='PNG',optimize=False,compress_level=9)
+    candidates = []
+    if os.environ.get('ENTRY_OUTPUT'):
+        candidates.append(Path(os.environ['ENTRY_OUTPUT']))
+    if os.environ.get('MAKEFUN_OUTPUT_DIR'):
+        candidates.append(Path(os.environ['MAKEFUN_OUTPUT_DIR']) / 'entry.png')
+    candidates.append(Path('/output/entry.png'))
+    for output in candidates:
+        try:
+            output.parent.mkdir(parents=True,exist_ok=True)
+            im.resize((1024,1024),Image.Resampling.LANCZOS).save(output,format='PNG',optimize=False,compress_level=9)
+        except OSError as error:
+            last_error = error
+        else:
+            break
+    else:
+        raise last_error
     with Image.open(output) as check:
         assert check.size == (1024,1024)
     assert output.stat().st_size <= 1048576
